@@ -1,0 +1,57 @@
+services:
+  pacific-postgres:
+    image: postgres:16-alpine
+    container_name: pacific-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-pacific_data}
+      POSTGRES_USER: ${POSTGRES_USER:-pacific}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_this_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  pacific-api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pacific-api
+    restart: unless-stopped
+    ports:
+      - "8088:8088"
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-pacific}:${POSTGRES_PASSWORD:-change_this_password}@pacific-postgres:5432/${POSTGRES_DB:-pacific_data}
+      API_PORT: ${API_PORT:-8088}
+      NODE_ENV: production
+    depends_on:
+      - pacific-postgres
+
+  pacific-collector:
+    build:
+      context: ./collector
+      dockerfile: Dockerfile
+    container_name: pacific-collector
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-pacific}:${POSTGRES_PASSWORD:-change_this_password}@pacific-postgres:5432/${POSTGRES_DB:-pacific_data}
+      COLLECT_INTERVAL_SECONDS: ${COLLECT_INTERVAL_SECONDS:-300}
+      NODE_ENV: production
+    depends_on:
+      - pacific-postgres
+
+  pacific-dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8088}
+    container_name: pacific-dashboard
+    restart: unless-stopped
+    ports:
+      - "8095:80"
+    depends_on:
+      - pacific-api
+
+volumes:
+  postgres_data:
+    name: pacific_postgres_data

@@ -1,0 +1,15 @@
+{
+  "name": "pacific-data-node",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently --names \"API,DASH\" --prefix-colors \"blue,cyan\" \"npm run dev:api\" \"npm run dev:dashboard\"",
+    "dev:api": "cd api && npm install --silent && npm run dev",
+    "dev:dashboard": "cd dashboard && npm install --silent && npm run dev",
+    "dev:collector": "cd collector && npm install --silent && npm run dev",
+    "build": "cd dashboard && npm run build"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
